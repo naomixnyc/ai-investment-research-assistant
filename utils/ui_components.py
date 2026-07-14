@@ -17,10 +17,44 @@ def apply_custom_theme():
             font-family: 'Inter', sans-serif;
         }
 
+        /* Consistent typography scale */
+        h1, .main-title {
+            font-family: 'Inter', sans-serif;
+            font-size: 2.1rem !important;
+            font-weight: 700 !important;
+            margin-bottom: 0.25rem !important;
+        }
+        h2, .section-title {
+            font-family: 'Inter', sans-serif;
+            font-size: 1.45rem !important;
+            font-weight: 600 !important;
+            margin-top: 0.8rem !important;
+            margin-bottom: 0.4rem !important;
+        }
+        h3, .subsection-title {
+            font-family: 'Inter', sans-serif;
+            font-size: 1.15rem !important;
+            font-weight: 600 !important;
+            margin-bottom: 0.3rem !important;
+        }
+        p, span, label, li {
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+        .small-caption {
+            font-size: 0.82rem;
+            color: #8b949e;
+        }
+
         /* Sidebar styling for neatness */
         section[data-testid="stSidebar"] {
             border-right: 1px solid rgba(128, 128, 128, 0.1);
-            background-color: rgba(20, 25, 35, 0.05);
+            background-color: rgba(20, 25, 35, 0.02);
+        }
+
+        /* Reduce Streamlit sidebar empty top space */
+        [data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
+            padding-top: 1.5rem !important;
         }
 
         /* Bloomberg-style Terminal Ribbon */
@@ -30,12 +64,12 @@ def apply_custom_theme():
             border-radius: 4px;
             padding: 10px 15px;
             font-family: 'JetBrains Mono', monospace;
-            font-size: 12px;
+            font-size: 11.5px;
             color: #58a6ff;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 25px;
+            margin-bottom: 20px;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
         }
         .terminal-ribbon .pulse-green {
@@ -59,7 +93,7 @@ def apply_custom_theme():
             border-left: 4px solid #f0883b;
             border-radius: 4px;
             padding: 15px;
-            margin-bottom: 25px;
+            margin-bottom: 20px;
             color: #333333;
             box-shadow: 0 1px 3px rgba(0,0,0,0.05);
         }

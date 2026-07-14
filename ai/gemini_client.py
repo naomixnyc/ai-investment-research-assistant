@@ -1,48 +1,51 @@
 import os
 from typing import Optional
-import google.generativeai as genai
+from google import genai
+from google.genai import types
 from ai.base_provider import BaseAIProvider
 
 class GeminiProvider(BaseAIProvider):
     """
     Google Gemini API implementation of the BaseAIProvider.
-    Uses the google-generativeai SDK.
+    Uses the modern google-genai SDK.
     """
 
     def __init__(self, api_key: Optional[str] = None):
         self.api_key = api_key or os.getenv("GEMINI_API_KEY")
         self.client_configured = False
+        self.client = None
         if self.api_key:
             try:
-                genai.configure(api_key=self.api_key)
+                # Initialize the Client wrapper from the new SDK
+                self.client = genai.Client(api_key=self.api_key)
                 self.client_configured = True
             except Exception as e:
                 print(f"Error configuring Gemini client: {e}")
 
     def validate_connection(self) -> bool:
-        if not self.api_key or not self.client_configured:
+        if not self.api_key or not self.client_configured or not self.client:
             return False
         try:
-            # Use gemini-1.5-flash as the lightweight validation model <-- old version must be 3.5
-            model = genai.GenerativeModel("gemini-3.5-flash")
-            response = model.generate_content(
-                "API key validation. Reply with 'OK'.", 
-                generation_config=genai.types.GenerationConfig(
+            # Call models.generate_content on client
+            response = self.client.models.generate_content(
+                model="gemini-3.5-flash",
+                contents="API key validation. Reply with 'OK'.", 
+                config=types.GenerateContentConfig(
                     max_output_tokens=5,
                     temperature=0.0
                 )
             )
-            return "OK" in response.text or len(response.text) > 0
+            return response.text is not None and len(response.text.strip()) > 0
         except Exception as e:
             print(f"Gemini API validation failed: {e}")
             return False
 
     def generate_research_memo(self, company_name: str, additional_context: str = "", temperature: float = 0.2) -> str:
-        if not self.api_key or not self.client_configured:
+        if not self.api_key or not self.client_configured or not self.client:
             raise ValueError("Gemini API key is not configured or is invalid. Please check your .env settings.")
 
-        # Default model is gemini-3.5-flash for balanced speed and intelligence
-        model = genai.GenerativeModel("gemini-3.5-flash")
+        # Default model is gemini-3.5-flash for balanced speed and intelligence in 2026
+        model_name = "gemini-3.5-flash"
 
         # Compile context details
         if additional_context:
@@ -110,9 +113,10 @@ Provide the following notice:
 """
 
         try:
-            response = model.generate_content(
-                prompt,
-                generation_config=genai.types.GenerationConfig(
+            response = self.client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+                config=types.GenerateContentConfig(
                     temperature=temperature,
                 )
             )

@@ -19,7 +19,7 @@ A professional internal analyst tool that leverages Large Language Models (LLMs)
 ## 🌟 Key Features
 
 1. **Dual AI API Provider Abstraction:** 
-   - Primary: **Google Gemini API** (via `google-generativeai` utilizing models like `gemini-1.5-flash`).
+   - Primary: **Google Gemini API** (via `google-genai` utilizing models like `gemini-3.5-flash`).
    - Optional: **OpenAI API** (via `openai` utilizing `gpt-4o-mini`).
    - Easily swap providers via the sidebar interface.
 2. **Context Synthesis (Name & File Uploads):**

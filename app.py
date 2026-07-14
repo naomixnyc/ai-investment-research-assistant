@@ -1,4 +1,5 @@
 import os
+import time
 import datetime
 import streamlit as st
 from dotenv import load_dotenv
@@ -37,11 +38,16 @@ if "checklist_items" not in st.session_state:
     st.session_state.checklist_items = []
 if "checked_items" not in st.session_state:
     st.session_state.checked_items = {}
+if "verification_notes" not in st.session_state:
+    st.session_state.verification_notes = {}
 
 # ----------------- SIDEBAR CONFIGURATIONS -----------------
-st.sidebar.markdown("## 📊 Portfolio Assistant")
 st.sidebar.markdown(
-    "<span style='color: #8b949e; font-size: 12px;'>Internal Analyst Tool for workflow automation & research organization.</span>", 
+    "<h2 style='margin-top: -15px; margin-bottom: 5px; font-size: 20px; font-weight: 700; color: #f3f4f6;'>📊 AI Investment<br>Research Assistant</h2>", 
+    unsafe_allow_html=True
+)
+st.sidebar.markdown(
+    "<p style='color: #8b949e; font-size: 12px; line-height: 1.45; margin-bottom: 20px;'>Internal analyst workspace for structuring, synthesizing, and auditing corporate research.</p>", 
     unsafe_allow_html=True
 )
 st.sidebar.markdown("---")
@@ -49,8 +55,8 @@ st.sidebar.markdown("---")
 st.sidebar.subheader("AI Engine Setup")
 provider_choice = st.sidebar.selectbox(
     "Active AI Provider", 
-    ["Google Gemini", "OpenAI"],
-    help="Select the AI service provider. Google Gemini serves as the primary provider."
+    ["Google Gemini", "OpenAI", "Offline Demo Mode"],
+    help="Select the AI service provider. Google Gemini serves as the primary provider. Offline Demo Mode does not require API keys."
 )
 
 # Retrieve local env credentials
@@ -68,8 +74,8 @@ if provider_choice == "Google Gemini":
         placeholder="Using GEMINI_API_KEY from .env"
     )
     api_key = key_override if key_override else env_gemini_key
-    model_name = "gemini-3.5-flash"  # Updated to 3.5 for 2026 key support
-else:
+    model_name = "gemini-3.5-flash"
+elif provider_choice == "OpenAI":
     key_override = st.sidebar.text_input(
         "OpenAI API Key Override", 
         type="password", 
@@ -77,25 +83,37 @@ else:
     )
     api_key = key_override if key_override else env_openai_key
     model_name = "gpt-4o-mini"
+else:
+    api_key = "MOCK_KEY"
+    model_name = "offline-mock-model"
 
 # Validate connection state and render status indicator
 api_connected = False
-if api_key:
+if provider_choice == "Offline Demo Mode":
+    api_connected = True
+elif api_key:
     try:
         provider_client = get_provider(provider_choice, api_key=api_key)
-        # Using cache here isn't simple, but a quick test checks connection
         api_connected = provider_client.validate_connection()
     except Exception:
         api_connected = False
 
 # Connection Indicator UI
 if api_connected:
-    st.sidebar.markdown(
-        '<div style="background-color: rgba(46, 164, 79, 0.1); border: 1px solid #2ea44f; border-radius: 4px; padding: 8px 12px; color: #2ea44f; font-size: 12px; font-weight: 600; margin-bottom: 15px;">'
-        '● ENGINE CONNECTED & READY'
-        '</div>',
-        unsafe_allow_html=True
-    )
+    if provider_choice == "Offline Demo Mode":
+        st.sidebar.markdown(
+            '<div style="background-color: rgba(58, 110, 165, 0.1); border: 1px solid #3a6ea5; border-radius: 4px; padding: 8px 12px; color: #3a6ea5; font-size: 12px; font-weight: 600; margin-bottom: 15px;">'
+            '● OFFLINE DEMO PROTOCOL'
+            '</div>',
+            unsafe_allow_html=True
+        )
+    else:
+        st.sidebar.markdown(
+            '<div style="background-color: rgba(46, 164, 79, 0.1); border: 1px solid #2ea44f; border-radius: 4px; padding: 8px 12px; color: #2ea44f; font-size: 12px; font-weight: 600; margin-bottom: 15px;">'
+            '● ENGINE CONNECTED & READY'
+            '</div>',
+            unsafe_allow_html=True
+        )
 else:
     if not api_key:
         st.sidebar.markdown(
@@ -126,14 +144,17 @@ temperature = st.sidebar.slider(
 st.sidebar.markdown("---")
 st.sidebar.markdown(
     "<div style='font-size: 11px; color: #8b949e; line-height: 1.4;'>"
-    "<strong>Audit Protocol:</strong> Investment analysts are required to check off the AI Verification Checklist "
-    "before generating the final verified research memorandum."
+    "<strong>Audit Protocol:</strong> Investment analysts are required to complete notes and check off "
+    "the AI Verification Checklist before downloading the compliance-signed research memorandum."
     "</div>",
     unsafe_allow_html=True
 )
 
-
 # ----------------- MAIN PANEL WORKSPACE -----------------
+
+# Primary page title and subtitle establishing typography hierarchy
+st.markdown("<h1 class='main-title'>📊 AI Investment Research Assistant</h1>", unsafe_allow_html=True)
+st.markdown("<p style='color: #8b949e; font-size: 14.5px; margin-top: -5px; margin-bottom: 20px;'>Decisional support system for investment research synthesis and compliance auditing.</p>", unsafe_allow_html=True)
 
 # Render terminal indicator ribbon
 render_terminal_ribbon(provider_choice, model_name)
@@ -197,18 +218,70 @@ with tab_draft:
             with st.status("Analyzing materials and writing memo...", expanded=True) as status_indicator:
                 try:
                     status_indicator.update(label="Configuring client provider...", state="running")
-                    provider = get_provider(provider_choice, api_key=api_key)
-                    
-                    status_indicator.update(label="Preprocessing research context...", state="running")
-                    # Set default name if empty but file uploaded
                     cname = company_name_input.strip() if company_name_input.strip() else "Uploaded Document Analysis"
                     
-                    status_indicator.update(label="Querying language engine (generating sections)...", state="running")
-                    result_memo = provider.generate_research_memo(
-                        company_name=cname,
-                        additional_context=file_contents,
-                        temperature=temperature
-                    )
+                    if provider_choice == "Offline Demo Mode":
+                        status_indicator.update(label="Simulating offline analyst notes consolidation...", state="running")
+                        time.sleep(1)
+                        status_indicator.update(label="Generating mock output ledger...", state="running")
+                        time.sleep(1)
+                        
+                        # Pre-packaged mockup report content for sandbox testing and easy review
+                        result_memo = f"""# Investment Research Memo: {cname}
+*CONFIDENTIAL — INTERNAL INVESTMENT RESEARCH TEAM USE ONLY*
+
+## Company Overview
+- **Name**: {cname}
+- **Primary Industry**: Renewable Energy & Solar Tech Infrastructure
+- **Stock Ticker**: Private (AST)
+- **Headquarters**: Tempe, Arizona
+- **Value Proposition**: High-efficiency thin-film PV modules engineered to resist degradation in extreme high-temperature environments.
+
+## Business Summary
+- **Business Model**: The company generates 85% of revenue through direct B2B sales of high-efficiency CIGS modules to solar project contractors. The remaining 15% is software SaaS revenue via SolarOS tracking software (yielding 80% gross margins).
+- **Target Market**: Utility-scale solar array installers in the Southwest US.
+
+## Growth Opportunities
+- **European Launch**: Signed a preliminary Frankfurt distribution contract targeting Germany/Spain in Q3 2026.
+- **Apex Shield V3 module**: Lab tests show 24.2% light efficiency, with commercial release scheduled for November 2026.
+- **Arizona COGS credits**: Solar tax credits starting next quarter expected to lower module unit costs by 8%.
+
+## Key Information
+| Category | Details |
+|---|---|
+| Key Executives | Dr. Elena Rostova (CEO), David Vance (CFO), Marcus Thorne (COO) |
+| Competitors | First Solar (FSLR), SunPower (SPWR), Maxeon (MAXN) |
+| Market Position | Niche player in high-temperature utility arrays |
+| Primary Products | Thin-film CIGS PV Panels, SolarOS SaaS |
+
+## Risks
+- **Material Supply Chain**: Critical tellurium/cadmium components routed through a single South American route, holding only 4 weeks of reserves.
+- **Client Concentration**: Top 3 utility developers account for 62% of total contract values.
+- **Competitor Launch**: First Solar's upcoming Series 7 module targets the same client segments at a 10% lower cost.
+
+## Questions for Further Research
+- Has the Frankfurt distributor contract cleared legal sign-off?
+- Are Tellurium spot price projections stable under current tariff regimes?
+- Has the EPA raised chemical waste concerns regarding CIGS processing at Tempe?
+
+## AI Verification Checklist
+- [ ] Confirm Frankfurt distributor contract signature status.
+- [ ] Verify EPA chemical waste records for the Tempe manufacturing plant.
+- [ ] Cross-check South American tellurium supply chain transit risks.
+- [ ] Confirm CEO Dr. Elena Rostova's active credentials.
+
+## AI Limitations & Disclaimer
+- **Disclaimer**: This memo is a preliminary draft compiled by artificial intelligence. AI models are subject to errors, hallucinations, and outdated information.
+- **Critical Notice**: This tool assists investment research by accelerating information organization and summarization. Human judgment remains essential for investment decisions. Do not make investment choices based solely on this output.
+"""
+                    else:
+                        status_indicator.update(label="Querying language engine (generating sections)...", state="running")
+                        provider = get_provider(provider_choice, api_key=api_key)
+                        result_memo = provider.generate_research_memo(
+                            company_name=cname,
+                            additional_context=file_contents,
+                            temperature=temperature
+                        )
                     
                     # Store variables in session state to prevent refresh losses
                     status_indicator.update(label="Parsing verification checklists...", state="running")
@@ -217,8 +290,13 @@ with tab_draft:
                     
                     parsed_items = parse_checklist_items(result_memo)
                     st.session_state.checklist_items = parsed_items
-                    # Reset checkoff status
                     st.session_state.checked_items = {item: False for item in parsed_items}
+                    st.session_state.verification_notes = {item: "" for item in parsed_items}
+                    
+                    # Clear/Reset session state checklist widgets to blank values
+                    for idx in range(len(parsed_items)):
+                        st.session_state[f"chk_{idx}"] = False
+                        st.session_state[f"note_{idx}"] = ""
                     
                     status_indicator.update(label="Memo creation complete!", state="complete")
                     st.success("Draft memo successfully compiled! Click the 'Analyst Auditor Workspace' tab to audit and sign off.")
@@ -260,31 +338,61 @@ with tab_audit:
             )
             
             st.markdown('<div class="workspace-card" style="padding: 15px;">', unsafe_allow_html=True)
+            st.markdown("#### **Verification Progress Checklist**")
+            st.markdown("---")
             
             # Interactive Checklist implementation
-            st.markdown("**Pending Verification Checklist:**")
-            
-            # Streamlit triggers a script re-run when clicking a checkbox.
-            # We map checkboxes to st.session_state.checked_items to preserve audit records.
             for idx, item in enumerate(st.session_state.checklist_items):
-                # Unique key for widgets
-                widget_key = f"chk_{idx}_{hash(item)}"
-                val = st.checkbox(
-                    item, 
-                    value=st.session_state.checked_items.get(item, False),
-                    key=widget_key
-                )
-                st.session_state.checked_items[item] = val
+                chk_key = f"chk_{idx}"
+                note_key = f"note_{idx}"
                 
-            # Audit progress calculations
+                # Make sure the session state keys are initialized to avoid KeyErrors
+                if chk_key not in st.session_state:
+                    st.session_state[chk_key] = False
+                if note_key not in st.session_state:
+                    st.session_state[note_key] = ""
+                
+                st.markdown(f"<div style='font-weight: 600; margin-top: 10px;'>Assertion {idx+1}: {item}</div>", unsafe_allow_html=True)
+                
+                # Split layout for checkoff action and live status badge
+                col_check, col_status = st.columns([3, 1])
+                with col_check:
+                    # Widget updates session state under `chk_key`
+                    chk_val = st.checkbox("Mark as Verified", key=chk_key)
+                    st.session_state.checked_items[item] = chk_val
+                with col_status:
+                    if chk_val:
+                        st.markdown("<span style='color: #2ea44f; font-weight: 700; font-size: 13px;'>● VERIFIED</span>", unsafe_allow_html=True)
+                    else:
+                        st.markdown("<span style='color: #f0883b; font-weight: 700; font-size: 13px;'>○ PENDING</span>", unsafe_allow_html=True)
+                
+                # Text area widget for documentation notes, updates session state under `note_key`
+                note_val = st.text_area(
+                    "Verification Notes & Source Reference",
+                    key=note_key,
+                    placeholder="e.g. Verified against FY25 10-K page 12.",
+                    height=68
+                )
+                st.session_state.verification_notes[item] = note_val
+                
+                # Display validation warning if marked verified but reference is missing
+                if chk_val and not note_val.strip():
+                    st.warning("⚠️ Reference notes are required to complete verification.")
+                st.markdown("---")
+                
+            # Audit progress calculations (Both checkbox selected and notes present are required)
             total_items = len(st.session_state.checklist_items)
-            checked_count = sum(1 for itm in st.session_state.checklist_items if st.session_state.checked_items.get(itm, False))
+            checked_count = 0
+            for idx, item in enumerate(st.session_state.checklist_items):
+                is_checked = st.session_state.get(f"chk_{idx}", False)
+                notes = st.session_state.get(f"note_{idx}", "").strip()
+                if is_checked and notes:
+                    checked_count += 1
+                    
             completion_rate = checked_count / total_items if total_items > 0 else 0.0
             
-            st.markdown("---")
-            st.markdown(f"**Audit Progress: {checked_count} of {total_items} items confirmed**")
+            st.markdown(f"**Audit Progress: {checked_count} of {total_items} items confirmed with notes**")
             st.progress(completion_rate)
-            
             st.markdown('</div>', unsafe_allow_html=True)
             
             # Final Audit Verdict & Signed Memorandum Download
@@ -299,6 +407,12 @@ with tab_audit:
                     unsafe_allow_html=True
                 )
                 
+                # Assemble verification ledger section for output
+                ledger_section = "\n\n## Verification Audit Ledger\n"
+                for idx, item in enumerate(st.session_state.checklist_items):
+                    notes = st.session_state.get(f"note_{idx}", "")
+                    ledger_section += f"- **Assertion:** {item}\n  - **Audit Note/Source:** {notes}\n"
+                
                 # Assemble signed research report
                 signed_header = (
                     f"# APPROVED INVESTMENT RESEARCH MEMO: {st.session_state.company_name}\n"
@@ -308,7 +422,7 @@ with tab_audit:
                     "---"
                 )
                 
-                final_document = f"{signed_header}\n\n{st.session_state.memo_text}\n\n"
+                final_document = f"{signed_header}\n\n{st.session_state.memo_text}\n\n{ledger_section}"
                 
                 st.download_button(
                     label="📥 Download Signed & Verified Memo",
@@ -323,7 +437,7 @@ with tab_audit:
                     f'<div style="background-color: rgba(240, 136, 59, 0.1); border-left: 4px solid #f0883b; border-radius: 4px; padding: 12px; margin-bottom: 20px; color: #f0883b; font-size: 13px; font-weight: 500;">'
                     f'▲ DRAFT REPORT AUDIT IN PROGRESS<br/>'
                     f'<span style="font-size: 11.5px; color: #8b949e; font-weight: 400;">'
-                    f'Waiting on verification of {remaining} items. Approve all items to download final memo.'
+                    f'Waiting on verification of {remaining} items. Approve all items and document source references to sign off.'
                     f'</span>'
                     f'</div>',
                     unsafe_allow_html=True
