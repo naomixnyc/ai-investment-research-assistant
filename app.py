@@ -43,7 +43,7 @@ if "verification_notes" not in st.session_state:
 
 # ----------------- SIDEBAR CONFIGURATIONS -----------------
 st.sidebar.markdown(
-    "<h2 style='margin-top: -15px; margin-bottom: 5px; font-size: 20px; font-weight: 700; color: #f3f4f6;'>📊 AI Investment<br>Research Assistant</h2>", 
+    "<h2 style='margin-top: 0px; margin-bottom: 5px; font-size: 20px; font-weight: 700;'>📊 AI Investment<br>Research Assistant</h2>", 
     unsafe_allow_html=True
 )
 st.sidebar.markdown(
